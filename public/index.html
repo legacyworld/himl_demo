@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ServiceNow - Approval Request</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+      background: #f0f0ee;
+      color: #1a1a1a;
+    }
+
+    /* ─── Header ─── */
+    .sn-header {
+      background: #1a1f36;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .sn-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: white;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+    .sn-logo-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #62d84e 0%, #00bfa5 100%);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: white;
+    }
+    .sn-header-divider {
+      width: 1px;
+      height: 24px;
+      background: rgba(255,255,255,0.2);
+      margin: 0 4px;
+    }
+    .sn-header-title {
+      color: rgba(255,255,255,0.75);
+      font-size: 13px;
+    }
+    .sn-header-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .sn-avatar {
+      width: 30px;
+      height: 30px;
+      background: #3e6ef7;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    /* ─── Breadcrumb ─── */
+    .sn-breadcrumb {
+      background: #fff;
+      border-bottom: 1px solid #d8d8d8;
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #666;
+    }
+    .sn-breadcrumb a { color: #3e6ef7; text-decoration: none; }
+    .sn-breadcrumb a:hover { text-decoration: underline; }
+    .sn-breadcrumb-sep { color: #999; }
+
+    /* ─── Main layout ─── */
+    .sn-main {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 24px;
+    }
+
+    /* ─── Form header ─── */
+    .sn-form-header {
+      background: #1a1f36;
+      border-radius: 4px 4px 0 0;
+      padding: 0 16px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sn-form-header-title {
+      color: white;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .sn-record-num {
+      color: rgba(255,255,255,0.65);
+      font-size: 12px;
+    }
+
+    /* ─── Action buttons bar ─── */
+    .sn-action-bar {
+      background: #f7f7f5;
+      border: 1px solid #d8d8d8;
+      border-top: none;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sn-btn {
+      padding: 5px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sn-btn-approve {
+      background: #62d84e;
+      color: #1a1a1a;
+      border-color: #4fc43b;
+    }
+    .sn-btn-approve:hover:not(:disabled) { background: #4fc43b; }
+    .sn-btn-approve:disabled { background: #b8e8b0; border-color: #b8e8b0; cursor: not-allowed; }
+    .sn-btn-reject {
+      background: #e85d5d;
+      color: white;
+      border-color: #d44;
+    }
+    .sn-btn-reject:hover:not(:disabled) { background: #d44; }
+    .sn-btn-reject:disabled { opacity: 0.5; cursor: not-allowed; }
+    .sn-btn-secondary {
+      background: white;
+      color: #333;
+      border-color: #c0c0c0;
+    }
+    .sn-btn-secondary:hover { background: #f0f0ee; }
+
+    /* ─── Form body ─── */
+    .sn-form-body {
+      background: white;
+      border: 1px solid #d8d8d8;
+      border-top: none;
+    }
+
+    .sn-section-header {
+      background: #e8e8e6;
+      border-bottom: 1px solid #d8d8d8;
+      padding: 6px 16px;
+      font-weight: 700;
+      font-size: 12px;
+      color: #333;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .sn-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 0;
+    }
+
+    .sn-field {
+      display: flex;
+      border-bottom: 1px solid #ebebeb;
+      min-height: 32px;
+    }
+    .sn-field:nth-child(odd) { border-right: 1px solid #ebebeb; }
+    .sn-field.full-width {
+      grid-column: 1 / -1;
+      border-right: none;
+    }
+
+    .sn-field-label {
+      background: #f7f7f5;
+      border-right: 1px solid #ebebeb;
+      padding: 7px 12px;
+      min-width: 160px;
+      font-weight: 600;
+      font-size: 12px;
+      color: #555;
+      display: flex;
+      align-items: flex-start;
+      flex-shrink: 0;
+    }
+
+    .sn-field-value {
+      padding: 7px 12px;
+      font-size: 13px;
+      color: #1a1a1a;
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      word-break: break-all;
+    }
+    .sn-field-value.link { color: #3e6ef7; cursor: pointer; }
+    .sn-field-value.link:hover { text-decoration: underline; }
+
+    /* Priority badge */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-critical { background: #fde9e9; color: #c0392b; }
+    .badge-high { background: #fef3e2; color: #c17f24; }
+    .badge-pending { background: #e8f4fd; color: #2980b9; }
+
+    /* ─── Notes / description ─── */
+    .sn-notes {
+      padding: 12px 16px;
+      background: #fffbe6;
+      border-top: 2px solid #f0c03b;
+      font-size: 13px;
+      color: #333;
+      line-height: 1.6;
+    }
+    .sn-notes strong { color: #7a5800; }
+
+    /* ─── Status message ─── */
+    .sn-message {
+      display: none;
+      margin-top: 16px;
+      padding: 10px 16px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      gap: 8px;
+    }
+    .sn-message.success {
+      display: flex;
+      background: #e9f6e9;
+      border: 1px solid #62d84e;
+      color: #2a6e2a;
+    }
+    .sn-message.error {
+      display: flex;
+      background: #fde9e9;
+      border: 1px solid #e85d5d;
+      color: #7a1a1a;
+    }
+
+    /* ─── Footer ─── */
+    .sn-footer {
+      text-align: center;
+      color: #999;
+      font-size: 11px;
+      margin-top: 32px;
+      padding-bottom: 32px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sn-header">
+    <div class="sn-logo">
+      <div class="sn-logo-icon">Now</div>
+      ServiceNow
+    </div>
+    <div class="sn-header-divider"></div>
+    <span class="sn-header-title">IT Service Management</span>
+    <div class="sn-header-right">
+      <div class="sn-avatar">TF</div>
+    </div>
+  </header>
+
+  <!-- Breadcrumb -->
+  <nav class="sn-breadcrumb">
+    <a href="#">Self-Service</a>
+    <span class="sn-breadcrumb-sep">›</span>
+    <a href="#">My Approvals</a>
+    <span class="sn-breadcrumb-sep">›</span>
+    <span>Approval Request</span>
+  </nav>
+
+  <!-- Main content -->
+  <div class="sn-main">
+
+    <!-- Form header bar -->
+    <div class="sn-form-header">
+      <span class="sn-form-header-title">Approval — Change Request</span>
+      <span class="sn-record-num" id="record-num">Loading...</span>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="sn-action-bar">
+      <button class="sn-btn sn-btn-approve" id="approve-btn" onclick="doApprove()">Approve</button>
+      <button class="sn-btn sn-btn-reject" id="reject-btn" disabled>Reject</button>
+      <button class="sn-btn sn-btn-secondary">Request Info</button>
+    </div>
+
+    <!-- Form body -->
+    <div class="sn-form-body">
+
+      <div class="sn-section-header">Request Details</div>
+      <div class="sn-fields">
+        <div class="sn-field">
+          <div class="sn-field-label">Approval ID</div>
+          <div class="sn-field-value link" id="field-exec-id">—</div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">State</div>
+          <div class="sn-field-value"><span class="badge badge-pending" id="field-state">Requested</span></div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Requested for</div>
+          <div class="sn-field-value">Automated Response System</div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Priority</div>
+          <div class="sn-field-value"><span class="badge badge-critical">1 - Critical</span></div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Opened</div>
+          <div class="sn-field-value" id="field-opened">—</div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Assigned to</div>
+          <div class="sn-field-value">AI Ops Workflow Engine</div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Category</div>
+          <div class="sn-field-value">Incident Response</div>
+        </div>
+        <div class="sn-field">
+          <div class="sn-field-label">Approval for</div>
+          <div class="sn-field-value">Takeo Furukubo</div>
+        </div>
+      </div>
+
+      <div class="sn-section-header" style="margin-top:1px;">Incident Information</div>
+      <div class="sn-fields">
+        <div class="sn-field full-width">
+          <div class="sn-field-label">Short description</div>
+          <div class="sn-field-value">障害対応の自動実行に対する承認リクエスト</div>
+        </div>
+        <div class="sn-field full-width">
+          <div class="sn-field-label">Description</div>
+          <div class="sn-field-value" style="flex-direction:column; gap:4px;">
+            <span>AIワークフローが以下のアクションの実行許可を求めています。</span>
+            <span style="color:#666;">承認すると、自動対応シーケンスが再開されます。</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Highlighted notes -->
+      <div class="sn-notes">
+        <strong>⚠ 注意：</strong>
+        このリクエストを承認すると、インシデント対応ワークフローが自動的に再開されます。
+        内容を確認の上、承認または却下してください。
+      </div>
+
+    </div><!-- /form-body -->
+
+    <!-- Result message -->
+    <div class="sn-message" id="sn-message"></div>
+
+    <div class="sn-footer">
+      ServiceNow &copy; 2026 — IT Service Management Portal &nbsp;|&nbsp; Instance: prod-itsm
+    </div>
+
+  </div><!-- /main -->
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const executionId = params.get('executionId');
+
+    const now = new Date();
+    const formatted = now.toLocaleDateString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit' })
+      + ' ' + now.toLocaleTimeString('ja-JP', { hour:'2-digit', minute:'2-digit' });
+
+    document.getElementById('field-opened').textContent = formatted;
+
+    if (!executionId) {
+      document.getElementById('field-exec-id').textContent = 'N/A';
+      document.getElementById('record-num').textContent = 'SCTASK0000000';
+      document.getElementById('approve-btn').disabled = true;
+      showMessage('error', '✕  executionId が指定されていません。');
+    } else {
+      const shortId = executionId.slice(-8).toUpperCase();
+      document.getElementById('field-exec-id').textContent = executionId;
+      document.getElementById('record-num').textContent = 'SCTASK' + shortId;
+    }
+
+    async function doApprove() {
+      const approveBtn = document.getElementById('approve-btn');
+      const rejectBtn  = document.getElementById('reject-btn');
+
+      approveBtn.disabled = true;
+      rejectBtn.disabled  = true;
+      approveBtn.textContent = 'Processing...';
+
+      try {
+        const res  = await fetch('/api/approve/' + encodeURIComponent(executionId));
+        const json = await res.json();
+
+        if (res.ok) {
+          document.getElementById('field-state').textContent = 'Approved';
+          document.getElementById('field-state').className = 'badge';
+          document.getElementById('field-state').style.cssText = 'background:#e9f6e9;color:#2a6e2a';
+          approveBtn.textContent = 'Approved';
+          showMessage('success', '✔  承認しました。ワークフローを再開しました。');
+        } else {
+          throw new Error(json.error || 'Unknown error');
+        }
+      } catch (err) {
+        approveBtn.disabled = false;
+        rejectBtn.disabled  = false;
+        approveBtn.textContent = 'Approve';
+        showMessage('error', '✕  エラー: ' + err.message);
+      }
+    }
+
+    function showMessage(type, text) {
+      const el = document.getElementById('sn-message');
+      el.className = 'sn-message ' + type;
+      el.textContent = text;
+    }
+  </script>
+</body>
+</html>
